@@ -1,0 +1,244 @@
+
+<style>
+  @keyframes fadein { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+  @keyframes shimmer { 0%,100%{opacity:0.6} 50%{opacity:1} }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .app {
+    background: #F7F3EE;
+    border-radius: 20px;
+    min-height: 540px;
+    padding: 48px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .blob {
+    position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .b1 { width:260px;height:260px;background:#EDD9C8;top:-80px;right:-60px;animation:shimmer 5s infinite; }
+  .b2 { width:180px;height:180px;background:#D4C5F0;bottom:-50px;left:-40px;animation:shimmer 4s infinite reverse; }
+
+  .screen { width: 100%; max-width: 480px; z-index: 2; animation: fadein 0.5s ease both; }
+
+  .tag {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.16em;
+    color: #999; text-transform: uppercase; text-align: center;
+    margin-bottom: 12px;
+  }
+  .title {
+    font-size: 28px; font-weight: 600; color: #1A1A1A;
+    text-align: center; line-height: 1.2; margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 14px; color: #888; text-align: center;
+    margin-bottom: 36px; line-height: 1.5;
+  }
+
+  .progress-bar {
+    width: 100%; height: 4px; background: #E8E0D4;
+    border-radius: 4px; margin-bottom: 28px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: #CC785C; border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  .question {
+    font-size: 18px; font-weight: 500; color: #1A1A1A;
+    text-align: center; margin-bottom: 24px; line-height: 1.4;
+  }
+  .q-emoji { font-size: 28px; display: block; text-align: center; margin-bottom: 10px; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: #fff; border: 1.5px solid #E8E0D4;
+    border-radius: 14px; padding: 14px 18px;
+    font-size: 14px; color: #1A1A1A; cursor: pointer;
+    transition: all 0.2s ease; text-align: left;
+    line-height: 1.4;
+  }
+  .opt:hover { border-color: #CC785C; background: #FDF6F2; transform: translateX(4px); }
+  .opt.selected { border-color: #CC785C; background: #FDF0EA; color: #CC785C; font-weight: 500; }
+
+  .result-card {
+    background: #1A1A1A; border-radius: 20px;
+    padding: 36px 32px; text-align: center; margin-bottom: 24px;
+    animation: pop 0.4s ease;
+  }
+  .result-font {
+    font-size: 42px; font-weight: 700; color: #CC785C;
+    margin-bottom: 8px; letter-spacing: -1px;
+  }
+  .result-tag {
+    font-size: 11px; letter-spacing: 0.16em; color: #666;
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .result-desc {
+    font-size: 15px; color: #ccc; line-height: 1.6;
+  }
+  .result-vibe {
+    display: inline-block; background: #CC785C; color: #fff;
+    font-size: 12px; font-weight: 500; padding: 4px 14px;
+    border-radius: 100px; margin-top: 16px; letter-spacing: 0.04em;
+  }
+
+  .btn {
+    width: 100%; padding: 16px; border-radius: 14px;
+    border: none; cursor: pointer; font-size: 15px; font-weight: 500;
+    transition: all 0.2s ease;
+  }
+  .btn-primary { background: #1A1A1A; color: #fff; }
+  .btn-primary:hover { background: #333; transform: translateY(-1px); }
+  .btn-secondary { background: transparent; border: 1.5px solid #E8E0D4; color: #888; margin-top: 10px; }
+  .btn-secondary:hover { border-color: #CC785C; color: #CC785C; }
+
+  .share-hint {
+    font-size: 12px; color: #aaa; text-align: center;
+    margin-top: 16px; letter-spacing: 0.02em;
+  }
+</style>
+
+<div class="app">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <div class="screen" id="screen"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    emoji: "☕",
+    q: "Your Monday morning energy is...",
+    opts: [
+      { text: "Already annoyed before the alarm goes off", val: "helvetica" },
+      { text: "Chaotically optimistic, manifesting vibes", val: "papyrus" },
+      { text: "Quietly dramatic, staring into the void", val: "garamond" },
+      { text: "Aggressively cheerful. You are the alarm.", val: "comic" }
+    ]
+  },
+  {
+    emoji: "🛍️",
+    q: "Your fashion style is best described as...",
+    opts: [
+      { text: "Minimal, clean, I let the silence intimidate people", val: "helvetica" },
+      { text: "Boho-chic meets 'found this in a market in Bali'", val: "papyrus" },
+      { text: "Old money, soft drama, one statement piece", val: "garamond" },
+      { text: "Loud prints, why not, life is short", val: "comic" }
+    ]
+  },
+  {
+    emoji: "🌙",
+    q: "It's 2am. What are you actually doing?",
+    opts: [
+      { text: "Reorganising my Notion. I have a system.", val: "helvetica" },
+      { text: "Journaling about the universe and my feelings", val: "papyrus" },
+      { text: "Rereading old messages and feeling things", val: "garamond" },
+      { text: "Sending unhinged texts to the group chat", val: "comic" }
+    ]
+  },
+  {
+    emoji: "🎤",
+    q: "Your karaoke song is...",
+    opts: [
+      { text: "I don't do karaoke. I observe.", val: "helvetica" },
+      { text: "Wonderwall. Unironically.", val: "papyrus" },
+      { text: "Something from the 70s no one else knows", val: "garamond" },
+      { text: "Mr Brightside. Every. Single. Time.", val: "comic" }
+    ]
+  }
+];
+
+const results = {
+  helvetica: {
+    font: "Helvetica",
+    vibe: "The Control Freak",
+    desc: "You've had your life together since age 14. You send calendar invites for casual hangouts. People find you intimidating but secretly want to be you. You organise your Spotify playlists by BPM."
+  },
+  papyrus: {
+    font: "Papyrus",
+    vibe: "The Free Spirit",
+    desc: "You have strong opinions about crystals, weak opinions about deadlines. You've definitely said 'I just feel like the universe is trying to tell me something' at least once this week."
+  },
+  garamond: {
+    font: "Garamond",
+    vibe: "The Main Character",
+    desc: "You're quietly dramatic and you love it. You read actual books, you have a signature scent, and you've rehearsed your acceptance speech for an award no one has given you yet."
+  },
+  comic: {
+    font: "Comic Sans",
+    vibe: "Chaotic Iconic",
+    desc: "You are the chaos. You send voice notes longer than 4 minutes. You've been described as 'a lot' and you took it as a compliment. The group chat is never boring when you're around."
+  }
+};
+
+let answers = [];
+let current = 0;
+
+function tally() {
+  const counts = {};
+  answers.forEach(a => counts[a] = (counts[a] || 0) + 1);
+  return Object.entries(counts).sort((a,b) => b[1]-a[1])[0][0];
+}
+
+function render() {
+  const el = document.getElementById('screen');
+
+  if (current === -1) {
+    el.innerHTML = `
+      <p class="tag">Font Personality Quiz</p>
+      <h1 class="title">What font are you? 🔤</h1>
+      <p class="subtitle">4 unhinged questions.<br/>One font destiny. No going back.</p>
+      <button class="btn btn-primary" onclick="start()">Find out →</button>
+    `;
+    return;
+  }
+
+  if (current >= questions.length) {
+    const winner = tally();
+    const r = results[winner];
+    el.innerHTML = `
+      <div class="result-card">
+        <p class="result-tag">You are...</p>
+        <p class="result-font">${r.font}</p>
+        <p class="result-desc">${r.desc}</p>
+        <span class="result-vibe">${r.vibe}</span>
+      </div>
+      <button class="btn btn-secondary" onclick="restart()">Retake the quiz</button>
+      <p class="share-hint">Screenshot & share — tag a friend who is definitely Comic Sans 👀</p>
+    `;
+    return;
+  }
+
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+
+  el.innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <span class="q-emoji">${q.emoji}</span>
+    <p class="question">${q.q}</p>
+    <div class="options">
+      ${q.opts.map((o,i) => `<div class="opt" id="opt${i}" onclick="pick('${o.val}', ${i})">${o.text}</div>`).join('')}
+    </div>
+  `;
+}
+
+function start() { current = 0; answers = []; render(); }
+function restart() { current = -1; answers = []; render(); }
+
+function pick(val, idx) {
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+  document.getElementById('opt'+idx).classList.add('selected');
+  setTimeout(() => { answers.push(val); current++; render(); }, 400);
+}
+
+current = -1;
+render();
+</script>
